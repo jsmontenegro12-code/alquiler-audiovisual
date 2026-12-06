@@ -1,17 +1,22 @@
 package com.example.alquileraudiovisual.infrastructure.adapters.out.persistence;
 
+import com.example.alquileraudiovisual.application.ports.out.AlquilerRepository;
 import com.example.alquileraudiovisual.application.ports.out.CategoriaRepository;
 import com.example.alquileraudiovisual.application.ports.out.ClienteRepository;
 import com.example.alquileraudiovisual.application.ports.out.EquipoRepository;
+import com.example.alquileraudiovisual.domain.models.Alquiler;
 import com.example.alquileraudiovisual.domain.models.Categoria;
 import com.example.alquileraudiovisual.domain.models.Cliente;
 import com.example.alquileraudiovisual.domain.models.Equipo;
+import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.entities.AlquilerEntity;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.entities.CategoriaEntity;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.entities.ClienteEntity;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.entities.EquipoEntity;
+import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.mappers.AlquilerEntityMapper;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.mappers.CategoriaEntityMapper;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.mappers.ClienteEntityMapper;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.mappers.EquipoEntityMapper;
+import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.repositories.AlquilerJpaRepository;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.repositories.CategoriaJpaRepository;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.repositories.ClienteJpaRepository;
 import com.example.alquileraudiovisual.infrastructure.adapters.out.persistence.repositories.EquipoJpaRepository;
@@ -23,7 +28,7 @@ import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
-public class PostgresqlAdapter implements ClienteRepository, CategoriaRepository, EquipoRepository {
+public class PostgresqlAdapter implements ClienteRepository, CategoriaRepository, EquipoRepository, AlquilerRepository {
 
     private final ClienteJpaRepository clienteJpaRepository;
     private final ClienteEntityMapper clienteEntityMapper;
@@ -33,6 +38,9 @@ public class PostgresqlAdapter implements ClienteRepository, CategoriaRepository
 
     private final EquipoJpaRepository equipoJpaRepository;
     private final EquipoEntityMapper equipoEntityMapper;
+
+    private final AlquilerJpaRepository alquilerJpaRepository;
+    private final AlquilerEntityMapper alquilerEntityMapper;
 
     // --- Métodos de Cliente ---
     @Override
@@ -91,5 +99,23 @@ public class PostgresqlAdapter implements ClienteRepository, CategoriaRepository
     @Override
     public List<Equipo> findByCategoriaId(Long categoriaId) {
         return equipoEntityMapper.toDomainList(equipoJpaRepository.findByCategoriaIdAndActivoTrue(categoriaId));
+    }
+
+    // --- Métodos de Alquiler ---
+    @Override
+    public Alquiler save(Alquiler alquiler) {
+        AlquilerEntity entity = alquilerEntityMapper.toEntity(alquiler);
+        AlquilerEntity savedEntity = alquilerJpaRepository.save(entity);
+        return alquilerEntityMapper.toDomain(savedEntity);
+    }
+
+    @Override
+    public List<Alquiler> findActiveAlquileres() {
+        return alquilerEntityMapper.toDomainList(alquilerJpaRepository.findByActivoTrue());
+    }
+
+    @Override
+    public Optional<Alquiler> findAlquilerById(Long id) {
+        return alquilerJpaRepository.findById(id).map(alquilerEntityMapper::toDomain);
     }
 }
